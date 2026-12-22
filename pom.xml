@@ -68,6 +68,7 @@
 
     <java.compile.version>11</java.compile.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <project.build.outputTimestamp>2026-12-22T00:00:00Z</project.build.outputTimestamp>
     <javadoc.opts>-Xdoclint:none</javadoc.opts>
     <maven.javadoc.skip>true</maven.javadoc.skip>
 
@@ -408,7 +409,6 @@
         makes it fail on Java 11+
         -->
         <maven.javadoc.skip>true</maven.javadoc.skip>
-        <gpg.skip>false</gpg.skip>
       </properties>
     </profile>
 
