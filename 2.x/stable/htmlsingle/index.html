@@ -528,7 +528,7 @@ table.CodeRay td.code{padding:0 0 0 .75em}
 <div id="header">
 <h1>RabbitMQ JMS Client</h1>
 <div class="details">
-<span id="revnumber">version 2.16.1</span>
+<span id="revnumber">version 2.17.0</span>
 </div>
 <div id="toc" class="toc2">
 <div id="toctitle">Table of Contents</div>
@@ -761,7 +761,7 @@ in your JMS client applications</p>
   <span class="tag">&lt;dependency&gt;</span>
     <span class="tag">&lt;groupId&gt;</span>com.rabbitmq.jms<span class="tag">&lt;/groupId&gt;</span>
     <span class="tag">&lt;artifactId&gt;</span>rabbitmq-jms<span class="tag">&lt;/artifactId&gt;</span>
-    <span class="tag">&lt;version&gt;</span>2.16.1<span class="tag">&lt;/version&gt;</span>
+    <span class="tag">&lt;version&gt;</span>2.17.0<span class="tag">&lt;/version&gt;</span>
   <span class="tag">&lt;/dependency&gt;</span>
 
 <span class="tag">&lt;/dependencies&gt;</span></code></pre>
@@ -777,7 +777,7 @@ in your JMS client applications</p>
 <div class="title">build.gradle</div>
 <div class="content">
 <pre class="CodeRay highlight"><code data-lang="groovy">dependencies {
-  compile <span class="string"><span class="delimiter">&quot;</span><span class="content">com.rabbitmq.jms:rabbitmq-jms:2.16.1</span><span class="delimiter">&quot;</span></span>
+  compile <span class="string"><span class="delimiter">&quot;</span><span class="content">com.rabbitmq.jms:rabbitmq-jms:2.17.0</span><span class="delimiter">&quot;</span></span>
 }</code></pre>
 </div>
 </div>
@@ -1051,6 +1051,12 @@ framework like Spring.</p>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><code>keepTextMessageType</code></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">When set to <code>true</code>, the AMQP <code>JMSType</code> header will be set automatically to <code>"TextMessage"</code> for <code>TextMessage</code>s published to AMQP-backed <code>Destination</code>s. Default is false.</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>automaticRecoveryEnabled</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">No</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Whether the underlying AMQP connection uses <a href="https://www.rabbitmq.com/client-libraries/java-api-guide#recovery">automatic recovery</a>. Default is true. An application that reconnects itself from its <code>ExceptionListener</code> may want to set it to false, otherwise the abandoned connection is recovered by the AMQP client and stays open.</p></td>
 <td class="tableblock halign-left valign-top"></td>
 </tr>
 </tbody>
@@ -1837,8 +1843,8 @@ and browse our
 </div>
 <div id="footer">
 <div id="footer-text">
-Version 2.16.1<br>
-Last updated 2026-11-09 09:37:27 UTC
+Version 2.17.0<br>
+Last updated 2026-12-22 14:15:03 UTC
 </div>
 </div>
 </body>
