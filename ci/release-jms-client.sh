@@ -16,13 +16,4 @@ git checkout $RELEASE_BRANCH
 
 git checkout "v$RELEASE_VERSION"
 
-if [[ $RELEASE_VERSION == *[RCM]* ]]
-then
-  MAVEN_PROFILE="milestone"
-  echo "prerelease=true" >> $GITHUB_ENV
-else
-  MAVEN_PROFILE="release"
-  echo "prerelease=false" >> $GITHUB_ENV
-fi
-
-./mvnw clean deploy -P $MAVEN_PROFILE -DskipTests -DskipITs --no-transfer-progress
+./mvnw clean deploy -P release -DskipTests -DskipITs --no-transfer-progress
