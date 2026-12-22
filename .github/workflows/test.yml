@@ -74,15 +74,17 @@ jobs:
     needs: publish-snapshot
     if: ${{ github.ref == 'refs/heads/2.x.x-stable' }}
     runs-on: ubuntu-26.04
+    environment: compliance-tests
     permissions: {}
 
     steps:
       - name: Trigger Compliance Test Suite run
-        uses: peter-evans/repository-dispatch@28959ce8df70de7be546dd1250a005dd32156697 # v4.0.1
-        with:
-          event-type: new_client_snapshot
-          repository: rabbitmq/rabbitmq-jms-cts
-          token: ${{ secrets.CI_GITHUB_TOKEN }}
+        run: |
+          for workflow in test.yml test-rabbitmq-alphas.yml; do
+            gh api -X POST "repos/rabbitmq/rabbitmq-jms-cts/actions/workflows/$workflow/dispatches" -f ref=main
+          done
+        env:
+          GH_TOKEN: ${{ secrets.JMS_CTS_TOKEN }} # only needs "Actions: write" on rabbitmq-jms-cts
 
   publish-documentation:
     needs: build
