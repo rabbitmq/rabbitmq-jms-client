@@ -6,7 +6,7 @@
 
   <name>rabbitmq-jms</name>
   <description>RabbitMQ JMS Client</description>
-  <version>3.9.2-SNAPSHOT</version>
+  <version>3.10.0</version>
   <url>https://www.rabbitmq.com</url>
 
   <packaging>jar</packaging>
@@ -37,7 +37,7 @@
     <url>https://github.com/rabbitmq/rabbitmq-jms-client</url>
     <connection>scm:git:git://github.com/rabbitmq/rabbitmq-jms-client.git</connection>
     <developerConnection>scm:git:https://github.com/rabbitmq/rabbitmq-jms-client.git</developerConnection>
-    <tag>HEAD</tag>
+    <tag>v3.10.0</tag>
   </scm>
 
   <properties>
@@ -68,7 +68,7 @@
 
     <java.compile.version>11</java.compile.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <project.build.outputTimestamp>2026-12-22T00:00:00Z</project.build.outputTimestamp>
+    <project.build.outputTimestamp>2026-12-22T14:23:00Z</project.build.outputTimestamp>
     <javadoc.opts>-Xdoclint:none</javadoc.opts>
     <maven.javadoc.skip>true</maven.javadoc.skip>
 
