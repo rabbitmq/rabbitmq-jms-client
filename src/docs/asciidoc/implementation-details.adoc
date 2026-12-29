@@ -34,8 +34,11 @@ a durable `my.jms.topic` JMS topic with a selector:
  will follow the pattern `+jms-cons-{UUID}+`.
 * a `x-jms-topic`-typed exchange is bound to the subscriber AMQP queue with
  the `my.jms.topic` binding key and some arguments related to the selector
- expressions. Note this exchange is scoped to the JMS session and not only
- to the subscriber.
+ expressions. This exchange is scoped to the JMS session, source AMQP
+ exchange and routing key, and subscription durability. Subscribers for the
+ same topic and durability within a session share the selector exchange.
+ Different topics use separate selector exchanges so the selector can only
+ evaluate messages routed to the correct topic.
 * the `x-jms-topic`-typed exchange is bound to the `jms.durable.topic`
  exchange with the `my.jms.topic` binding key.
 

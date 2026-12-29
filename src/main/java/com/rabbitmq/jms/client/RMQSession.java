@@ -173,10 +173,9 @@ public class RMQSession implements Session, QueueSession, TopicSession {
             System.out.println("WARNING: Running test version of RJMS Client with no version information.");
     }
 
-    /** Selector exchange for topic selection */
-    private volatile String durableTopicSelectorExchange;
-    /** Selector exchange for topic selection */
-    private volatile String nonDurableTopicSelectorExchange;
+    /** Selector exchanges keyed by the source AMQP exchange name and routing key. */
+    private final Map<List<String>, String> durableTopicSelectorExchanges = new ConcurrentHashMap<>();
+    private final Map<List<String>, String> nonDurableTopicSelectorExchanges = new ConcurrentHashMap<>();
     /** Selector exchange arg key for client version */
     private static final String RJMS_VERSION_ARG = "rjms_version";
     /** Selector exchange arguments */
@@ -803,36 +802,26 @@ public class RMQSession implements Session, QueueSession, TopicSession {
     }
 
     /**
-     * The topic selector exchange may be created for this session (there are at most two per session).
-     * @param durableSubscriber - set to true if we need to use a durable exchange, false otherwise.
-     * @return this session's Selection Exchange
+     * The topic selector exchange is scoped to a topic and subscription durability within this session.
+     * The x-jms-topic exchange evaluates message selectors, not the topic routing key, so it must
+     * only receive messages from the source exchange and routing key for this topic.
+     * @param topic the topic destination
+     * @param durableSubscriber true if we need to use a durable exchange
+     * @return this topic's selector exchange within the session
      * @throws IOException
      */
-    String getSelectionExchange(boolean durableSubscriber) throws IOException {
-        if (durableSubscriber) {
-            return this.getDurableTopicSelectorExchange();
-        } else {
-            return this.getNonDurableTopicSelectorExchange();
-        }
+    String getSelectionExchange(RMQDestination topic, boolean durableSubscriber) throws IOException {
+        Map<List<String>, String> selectorExchanges = durableSubscriber
+            ? this.durableTopicSelectorExchanges : this.nonDurableTopicSelectorExchanges;
+        String prefix = durableSubscriber
+            ? this.namingStrategy.durableSubscriberTopicSelectorExchangePrefix()
+            : this.namingStrategy.nonDurableSubscriberTopicSelectorExchangePrefix();
+        List<String> key = List.of(topic.getAmqpExchangeName(), topic.getAmqpRoutingKey());
+        String selectionExchange = selectorExchanges.computeIfAbsent(key, ignored -> Util.generateUUID(prefix));
+        this.channel.exchangeDeclare(selectionExchange, JMS_TOPIC_SELECTOR_EXCHANGE_TYPE,
+            durableSubscriber, true, RJMS_SELECTOR_EXCHANGE_ARGS);
+        return selectionExchange;
     }
-
-    private String getDurableTopicSelectorExchange() throws IOException {
-        if (this.durableTopicSelectorExchange==null) {
-            this.durableTopicSelectorExchange = Util.generateUUID(this.namingStrategy.durableSubscriberTopicSelectorExchangePrefix());
-        }
-        this.channel.exchangeDeclare(this.durableTopicSelectorExchange, JMS_TOPIC_SELECTOR_EXCHANGE_TYPE, true, true, RJMS_SELECTOR_EXCHANGE_ARGS);
-        return this.durableTopicSelectorExchange;
-    }
-
-    private String getNonDurableTopicSelectorExchange() throws IOException {
-        if (this.nonDurableTopicSelectorExchange==null) {
-            this.nonDurableTopicSelectorExchange = Util.generateUUID(this.namingStrategy.nonDurableSubscriberTopicSelectorExchangePrefix());
-        }
-        this.channel.exchangeDeclare(this.nonDurableTopicSelectorExchange, JMS_TOPIC_SELECTOR_EXCHANGE_TYPE, false, true, RJMS_SELECTOR_EXCHANGE_ARGS);
-        return this.nonDurableTopicSelectorExchange;
-    }
-
-
 
     /**
      * {@inheritDoc}

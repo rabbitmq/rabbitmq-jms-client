@@ -9,9 +9,12 @@ import com.rabbitmq.client.Channel;
 import com.rabbitmq.client.impl.AMQImpl;
 import com.rabbitmq.jms.admin.RMQDestination;
 import jakarta.jms.JMSException;
+import jakarta.jms.Topic;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
@@ -28,6 +31,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 
 public class RMQSessionTest {
 
@@ -58,6 +63,54 @@ public class RMQSessionTest {
     @AfterEach
     void tearDown() throws Exception {
         mocks.close();
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void topicSelectorExchangesAreScopedToSourceExchangeAndRoutingKey(boolean durable) throws Exception {
+        RMQDestination topicA = (RMQDestination) session.createTopic("topicA");
+        RMQDestination topicB = (RMQDestination) session.createTopic("topicB");
+        RMQDestination otherExchange = new RMQDestination("topicA", false, false);
+        otherExchange.setAmqpExchangeName("other.topic.exchange");
+
+        subscribe(topicA, "subscriberA", "color = 'blue'", durable);
+        subscribe(topicB, "subscriberB", "color = 'red'", durable);
+        subscribe(topicA, "subscriberC", "color = 'green'", durable);
+        subscribe(otherExchange, "subscriberD", "color = 'red'", durable);
+
+        ArgumentCaptor<String> exchangeA = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<String> exchangeB = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<String> exchangeOther = ArgumentCaptor.forClass(String.class);
+        verify(channel, times(2)).exchangeBind(exchangeA.capture(),
+            eq(topicA.getAmqpExchangeName()), eq(topicA.getAmqpRoutingKey()));
+        verify(channel).exchangeBind(exchangeB.capture(),
+            eq(topicB.getAmqpExchangeName()), eq(topicB.getAmqpRoutingKey()));
+        verify(channel).exchangeBind(exchangeOther.capture(),
+            eq(otherExchange.getAmqpExchangeName()), eq(otherExchange.getAmqpRoutingKey()));
+
+        assertThat(exchangeA.getAllValues()).containsOnly(exchangeA.getValue());
+        assertThat(exchangeB.getValue()).isNotEqualTo(exchangeA.getValue());
+        assertThat(exchangeOther.getValue()).isNotIn(exchangeA.getValue(), exchangeB.getValue());
+    }
+
+    @Test
+    void topicSelectorExchangesAreScopedToDurability() throws Exception {
+        RMQDestination topic = (RMQDestination) session.createTopic("topic");
+        subscribe(topic, "transient", "color = 'blue'", false);
+        subscribe(topic, "durable", "color = 'blue'", true);
+
+        ArgumentCaptor<String> exchanges = ArgumentCaptor.forClass(String.class);
+        verify(channel, times(2)).exchangeBind(exchanges.capture(),
+            eq(topic.getAmqpExchangeName()), eq(topic.getAmqpRoutingKey()));
+        assertThat(exchanges.getAllValues()).doesNotHaveDuplicates();
+    }
+
+    private void subscribe(Topic topic, String name, String selector, boolean durable) throws JMSException {
+        if (durable) {
+            session.createDurableConsumer(topic, name, selector, false);
+        } else {
+            session.createConsumer(topic, selector);
+        }
     }
 
     @Test

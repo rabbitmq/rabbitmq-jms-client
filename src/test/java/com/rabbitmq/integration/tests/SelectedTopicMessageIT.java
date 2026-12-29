@@ -7,6 +7,8 @@ package com.rabbitmq.integration.tests;
 
 import com.rabbitmq.jms.util.Shell;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import jakarta.jms.*;
 
@@ -62,6 +64,57 @@ public class SelectedTopicMessageIT extends AbstractITTopic {
         for (TestConfiguration configuration : configurations) {
             TextMessage message = (TextMessage) configuration.subscriber.receive(1000);
             assertEquals(configuration.message, message.getText());
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void selectorsDoNotRouteMessagesBetweenDifferentTopics(boolean durable) throws Exception {
+        topicConn.start();
+        TopicSession session = topicConn.createTopicSession(false, Session.AUTO_ACKNOWLEDGE);
+        String suffix = UUID.randomUUID().toString();
+        Topic topicA = session.createTopic(TOPIC_NAME + ".a." + suffix);
+        Topic topicB = session.createTopic(TOPIC_NAME + ".b." + suffix);
+        String nameA = "subscriber-a-" + suffix;
+        String nameB = "subscriber-b-" + suffix;
+        try (TopicSubscriber subscriberA = durable
+            ? session.createDurableSubscriber(topicA, nameA, "color = 'blue'", false)
+            : session.createSubscriber(topicA, "color = 'blue'", false);
+             TopicSubscriber subscriberB = durable
+                 ? session.createDurableSubscriber(topicB, nameB, "color = 'red'", false)
+                 : session.createSubscriber(topicB, "color = 'red'", false);
+             TopicPublisher publisherA = session.createPublisher(topicA);
+             TopicPublisher publisherB = session.createPublisher(topicB)) {
+            TextMessage redA = session.createTextMessage("red on A");
+            redA.setStringProperty("color", "red");
+            publisherA.send(redA);
+
+            TextMessage blueB = session.createTextMessage("blue on B");
+            blueB.setStringProperty("color", "blue");
+            publisherB.send(blueB);
+
+            TextMessage blueA = session.createTextMessage("blue on A");
+            blueA.setStringProperty("color", "blue");
+            publisherA.send(blueA);
+
+            TextMessage redB = session.createTextMessage("red on B");
+            redB.setStringProperty("color", "red");
+            publisherB.send(redB);
+
+            TextMessage receivedA = (TextMessage) subscriberA.receive(2000);
+            TextMessage receivedB = (TextMessage) subscriberB.receive(2000);
+            assertThat(receivedA).isNotNull();
+            assertThat(receivedB).isNotNull();
+            assertEquals("blue on A", receivedA.getText());
+            assertEquals("red on B", receivedB.getText());
+            assertThat(subscriberA.receive(250)).isNull();
+            assertThat(subscriberB.receive(250)).isNull();
+        } finally {
+            if (durable) {
+                session.unsubscribe(nameA);
+                session.unsubscribe(nameB);
+            }
+            session.close();
         }
     }
 

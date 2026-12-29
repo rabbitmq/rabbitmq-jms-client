@@ -263,8 +263,8 @@ class Subscription {
           // bind the queue to the exchange with the correct routing key
           channel.queueBind(this.queue, topic.getAmqpExchangeName(), topic.getAmqpRoutingKey());
         } else {
-          // get this session's topic selector exchange (name)
-          String selectionExchange = session.getSelectionExchange(this.durable);
+          // get the selector exchange for this topic in this session
+          String selectionExchange = session.getSelectionExchange(topic, this.durable);
           // bind it to the topic exchange with the topic routing key
           channel.exchangeBind(selectionExchange, topic.getAmqpExchangeName(),
               topic.getAmqpRoutingKey());
